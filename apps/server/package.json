@@ -1,0 +1,39 @@
+{
+  "name": "@portfolio/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/generated/client.ts"
+  },
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "spec:generate": "bun src/core/generate.ts",
+    "db:migrate": "bun src/db/migrate.ts",
+    "db:studio": "drizzle-kit studio",
+    "grant": "bun src/grant.ts",
+    "typecheck": "bun check",
+    "test": "bun test tests/unit",
+    "test:integration": "bun test tests/integration",
+    "effect:check": "effect-tsgo diagnostics --project tsconfig.json --strict"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "4.2.1",
+    "@effect/platform-node": "4.2.1",
+    "@effect/sql-pg": "4.2.1",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "1.0.0-rc.6",
+    "effect": "4.2.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.79.0",
+    "@types/node": "22.19.1",
+    "@types/pg": "8.16.0",
+    "drizzle-kit": "1.0.0-rc.6",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  }
+}

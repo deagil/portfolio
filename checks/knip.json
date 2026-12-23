@@ -1,0 +1,32 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["checks/scripts/*.ts", "checks/dependency-cruiser.mjs"],
+      "project": ["checks/**/*.{ts,mjs}"],
+      "ignoreDependencies": ["dependency-cruiser", "lefthook"]
+    },
+    "apps/server": {
+      "entry": ["tests/**/*.test.ts", "tests/support/*-worker.ts"],
+      "project": ["src/**/*.ts", "tests/**/*.ts"],
+      "ignoreDependencies": ["@effect/language-service"]
+    },
+    "apps/web": {
+      "entry": [
+        "src/routes/**/*.tsx",
+        "{src/,}components/ui/*.tsx",
+        "{src/,}lib/utils.ts",
+        "{src/,}lib/highlighter.tsx",
+        "{src/,}hooks/*.ts"
+      ],
+      "project": ["**/*.{ts,tsx,css}"],
+      "ignoreDependencies": [
+        "@ui-sdk/core",
+        "class-variance-authority",
+        "cn",
+        "lucide-react|@(hugeicons|tabler|phosphor-icons|remixicon)/.+"
+      ]
+    }
+  },
+  "ignoreExportsUsedInFile": true
+}

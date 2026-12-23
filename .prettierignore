@@ -1,7 +1,5 @@
-dist/
-node_modules/
-.next/
-.turbo/
-coverage/
+# Read by oxfmt and bun fmt. Generated files are compared against the generator's output.
+**/generated/
+**/routeTree.gen.ts
 pnpm-lock.yaml
-.pnpm-store/
+bun.lock

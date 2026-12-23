@@ -1,24 +1,61 @@
-## Learned User Preferences
+# Agent operating manual
 
-- When comparing or updating the site, treat their resume as the reference for roles, dates, and narrative alignment.
-- Prefer internal role detail pages at `/work/[slug]` for important jobs instead of sending timeline rows straight to external company URLs.
-- Show organization logos from `public/logos` immediately before timeline titles; render marks on the page background without a boxed or card-style wrapper around icons; honor specified asset files when they name them (for example PNG versus SVG).
-- When they ask for resume alignment on the home page, limit the career timeline to jobs and education; keep writing, projects, and highlights out of that list unless they ask otherwise.
-- Home timeline rows lead with the organization icon, title in the middle, and dates right-aligned; no cursor-following preview tooltip and no title underline on hover.
-- Jobs may optionally show a media row of screenshots/gifs under the title; thumbs open a lightbox with close/back-out and a path through to the role detail page, while the title row still navigates directly.
-- Keep the hero and opening copy aligned with resume positioning (for example software and product engineer, platform systems, fintech and accelerator arc) rather than alternate framings unless they request a change.
-- Prefer work detail pages to match the home page’s plain spacing (no separators): company external link and date on the top row, title, short context paragraph, unfaded technology logos from `public/logos`, then resume-style bullets instead of narrative copy; keep outcome citations factual rather than promotional; citation/news cards should use a contrasting surface (for example white on light mode).
-- On work detail pages, lead the top meta row with the company name as an external link (no arrow or underline), then the date range, both left-aligned.
-- Prefer date ranges as abbreviated forms like `Jan '22`; for ongoing roles show the current month/year instead of `Present`; style the current role with darker text rather than bold.
-- Prefer home timeline job links to open role details in a route-driven overlay (wide, internally scrollable dialog on desktop; swipe-dismissable bottom sheet on mobile) while preserving direct full-page visits; share corner close/visit chrome outside the panel for media lightboxes and work previews; visit CTA reads `About [organization]`; from a media lightbox, fully dismiss before opening the work overlay; hide bottom-sheet scrollbars and omit an open-full-page control on the sheet.
-- Label the homepage photo section Scrapbook; place the work-page back control in the social-icons header row and show it only on full-page work routes, not while the overlay or bottom sheet is open.
+This file is the operating manual for coding agents in a Defect repository or a generated Defect app. Read `docs/SPEC.md` for laws. When this file and a check disagree, the check wins.
 
-## Learned Workspace Facts
+## Before you edit
 
-- This site is a Next.js portfolio; job pages live under `/work/{slug}` with long-form content in `content/work/` and structured fields in `lib/jobs.ts`.
-- The home timeline is built from jobs and education data; timeline rows can carry `icon` paths and optional `screenshots` pointing at assets under `public`.
-- Optional job media expands via `components/timeline/timeline-media-row.tsx` and shared `components/media-lightbox.tsx` (also used by highlights).
-- Date range formatting is centralized in `lib/date-format.ts` (`Jan '22` style; current month/year for ongoing roles).
-- Work pages can show an Open Graph–style citation strip of press/external links with fetched preview images via `components/work-citation-strip.tsx` and `lib/work-citations.ts`.
-- Homepage Scrapbook photos are sourced from `public/photos/` (including year subfolders) and configured in `lib/highlights.ts` (`components/highlights/highlights-carousel.tsx`).
-- Work-link overlays use a Next.js intercepted `@modal` route with shared content in `components/work-article.tsx`, responsive dialog/drawer behavior in `components/work-preview.tsx`, and shared corner controls in `components/overlay-chrome.tsx` (also used by the media lightbox).
+1. Read `docs/SPEC.md` sections for the folder you will touch.
+2. Run `quality:fast` and keep the output. That is the baseline.
+3. Change the action, then the projection, then the surface. Do not start at the surface.
+
+## Where code goes
+
+- New business capability: `apps/server/src/actions/<name>.ts` with `defineAction`, then add it to `actions/index.ts`, then run `spec:generate`.
+- Who can see or change a table's records and fields: `defineAccess` in `apps/server/src/access/`, added to `access/index.ts`. See SPEC section 2.
+- Logic that several actions share: a service in `apps/server/src/services/`, merged into `ServicesLive` in `services/index.ts`.
+- New outbound vendor: `apps/server/src/integrations/<vendor>.ts`, with `defineIntegration`, then add its layer to `IntegrationsLive` in `integrations/index.ts`. Each method has a deadline and a key built from its input. Call it from a workflow step, never from an action.
+- Durable or multi-step work: `apps/server/src/workflows/`, then add it to `workflows/index.ts` and save a history. Run `npx --allow-git=root github:deagil/defect add workflows` first if the app has no `workflows/` folder.
+- New webhook: an entry in `apps/server/src/surfaces/webhook-sources.ts`.
+- New protocol: `apps/server/src/surfaces/`. Call the action runner. Put no business rule there.
+- New table: `apps/server/src/db/schema.ts` and the next numbered file in `db/migrations/`. A test compares the two. The folders in there belong to Defect and its features.
+- UI: `apps/web/`. Use the generated client and TanStack Query.
+
+Do not hand-edit `apps/server/src/generated/`. Do not edit a migration that has been applied.
+
+Code between `// defect:feature NAME` and `// defect:end NAME` belongs to a feature, and `defect add` or `defect remove` replaces it whole. Put your own code outside these regions, and keep the `// defect:feature NAME (off)` markers. `defect.json` lists the app's features.
+
+To bring in Defect's own fixes, commit everything and run `npx --allow-git=root github:deagil/defect update`. Settle the conflicts it names, keeping both sides where they do not contradict each other. SPEC section 7 has the rules.
+
+## Commands
+
+From the app root:
+
+```sh
+# bun runtime: use "bun run" in place of "pnpm"
+pnpm quality:fast   # before every push, no database needed
+pnpm quality:full   # adds integration tests, needs DATABASE_URL
+pnpm spec:generate  # after changing an action
+pnpm format         # oxfmt, or bun fmt on bun; the pre-commit hook runs it on staged files
+```
+
+`quality:fast` must stay under 9 seconds. If a new check cannot fit, put it on `quality:full`.
+
+## Hard rules
+
+- Write through `Db`. It keeps the change log.
+- Yield a declared error for an expected failure, listed in the action's `errors`. Everything written so far rolls back.
+- Lock a row with `.for("update")` before checking a status that decides the outcome.
+- Build idempotency keys from the business record. Never use a random value.
+- Give every action an `http` route named after the thing it is about, not after the action: `POST /invoices/:invoiceId/approve`. SPEC section 2 has the rules.
+- Return a list in pages, with `pageInput` and `pageOutput`. SPEC section 2 has the rules.
+- Give every action an `access`. Use a rule of the record it is about if the table has rules, and otherwise a permission of its own.
+- Never rename, remove or reorder the steps of a deployed workflow. Give the new version a new name, and keep every saved history passing.
+- Do not add `oxlint-disable` without a reason on the line above.
+- Write "unexpected error" for a crash, not "defect". Defect is the name of the framework, and Effect's word for a crash.
+- Do not skip hooks with `--no-verify`.
+- Do not weaken a check to make a change pass. Fix the change.
+- In an app, do not edit `checks/`. Its files are locked by `checks/lock.json`, and `quality:fast` fails if one changes. A change to a check belongs in Defect, or goes through `defect lock` with the reason in the pull request.
+
+## Done
+
+A change is done when `quality:fast` passes, `generated/` matches the action list, and the behavior the user can observe matches the request. Report the commands you ran and the result.
