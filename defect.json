@@ -1,0 +1,10 @@
+{
+  "name": "portfolio",
+  "version": "f7a75e7691f7f644760d38f753235462b5ea7fb2",
+  "runtime": "bun",
+  "features": {
+    "web": {
+      "template": "next"
+    }
+  }
+}
